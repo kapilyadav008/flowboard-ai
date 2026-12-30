@@ -18,7 +18,7 @@ services:
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
-        value: gemini-2.5-flash
+        value: gemini-3.5-flash-lite
       - key: AI_SUMMARY_TIMEOUT_MS
         value: 15000
       - key: RATE_LIMIT_WINDOW_MS

@@ -18,7 +18,7 @@ const envSchema = z.object({
   WORKSPACE_CREATE_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
   AI_SUMMARY_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(15),
   GEMINI_API_KEY: z.string().trim().optional().default(''),
-  GEMINI_MODEL: z.string().trim().min(1).default('gemini-2.5-flash'),
+  GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.5-flash-lite'),
   AI_SUMMARY_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60000).default(15000),
 });
 

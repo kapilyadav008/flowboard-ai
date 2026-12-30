@@ -100,7 +100,7 @@ WORKSPACE_CREATE_RATE_LIMIT_MAX=20
 AI_SUMMARY_RATE_LIMIT_MAX=15
 
 GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 AI_SUMMARY_TIMEOUT_MS=15000
 
 VITE_API_BASE_URL=/api
@@ -146,7 +146,7 @@ Using the included [render.yaml](render.yaml):
    - `MONGODB_URI` — your MongoDB Atlas connection string
    - `CLIENT_ORIGIN` — your deployed Render URL (e.g. `https://flowboard-ai.onrender.com`)
    - `GEMINI_API_KEY` — your Gemini API key
-   - `GEMINI_MODEL` — e.g. `gemini-2.5-flash` (or another available Gemini model)
+   - `GEMINI_MODEL` — e.g. `gemini-3.5-flash-lite` (or another available Gemini model)
 
 The server respects `process.env.PORT` and binds to `0.0.0.0`. Unknown `/api/*` routes always return JSON `404`.
 
