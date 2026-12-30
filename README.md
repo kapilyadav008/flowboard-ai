@@ -1,55 +1,58 @@
 # FlowBoard AI
 
-FlowBoard AI is a Kanban project management web application built with React, Node.js, Express, MongoDB, `@dnd-kit`, and the Google Gemini API. Reviewers can immediately use the app inside an isolated guest workspace without creating an account.
+FlowBoard AI is an original Kanban project management application built for the Atomic Computing AI Software Engineering Internship assignment. Reviewers can open the app and start using it immediately inside an isolated guest workspace — no registration required.
+
+- **Live Demo:** https://flowboard-ai-36ch.onrender.com
+- **GitHub Repository:** https://github.com/kapilyadav008/flowboard-ai
+
+> **Note:** The app is hosted on Render's free tier, so the first request after a period of inactivity may take up to ~30–60 seconds due to a cold start.
 
 ## Core Features
 
-- **Isolated guest workspaces**: Generates 256-bit random access tokens via `node:crypto`, stores only SHA-256 hashes in MongoDB, and verifies `Authorization: Bearer <token>` on every protected route using `crypto.timingSafeEqual`.
-- **Boards, lists, and cards CRUD**: Full create, read, update, and delete workflows with persistent MongoDB storage, card priorities (`low`, `medium`, `high`, `urgent`), optional due dates, and timestamps.
-- **Atomic version-checked updates**: Every mutating board operation uses `findOneAndUpdate` with optimistic concurrency (`version`) and `$inc: { version: 1 }`. Stale or concurrent requests return `409 Conflict` (`VERSION_CONFLICT`) with `currentVersion`.
-- **Persistent drag-and-drop**: Built with `@dnd-kit` (mouse, touch, and keyboard support) using a dedicated drag handle, `DragOverlay`, optimistic TanStack Query updates, automatic rollback on failure, and a single atomic MongoDB aggregation pipeline move endpoint (`PATCH /api/boards/:boardId/cards/:cardId/move`). Cards can also be moved between lists directly from the task detail drawer.
-- **Gemini-powered AI board summary**: Calculates exact board statistics on the backend (total, completed, in-progress, remaining, high/urgent pending, overdue, completion percentage) and calls the official `@google/genai` SDK for a structured JSON summary (`overview`, `risks`, `nextSteps`) validated with Zod. Includes prompt-injection hardening, input limits, request timeouts, rate limiting, version-based caching, and in-flight duplicate request deduplication.
+- **No-registration guest workspaces**: Generates 256-bit random access tokens (`node:crypto`), stores only SHA-256 hashes in MongoDB (`select: false`), and verifies `Authorization: Bearer <token>` with `crypto.timingSafeEqual` on every protected route.
+- **Boards, lists, and cards CRUD**: Full create, read, update, and delete workflows persisted in MongoDB. Cards support title, description, priority (`low`, `medium`, `high`, `urgent`), optional due date, and timestamps. Lists support a stable UUID, title, status (`todo`, `in_progress`, `review`, `done`, `custom`), and ordered cards.
+- **Atomic version-checked updates**: Mutating board operations run through `findOneAndUpdate` with optimistic concurrency (`version`) and `$inc: { version: 1 }`. Stale or concurrent requests return `409 Conflict` (`VERSION_CONFLICT`) with `currentVersion`, and the frontend refetches automatically.
+- **Persistent drag-and-drop**: Powered by `@dnd-kit` (mouse, touch, and keyboard) with a dedicated drag handle, `DragOverlay`, optimistic TanStack Query updates, and rollback on failure. Server persistence uses a single atomic MongoDB aggregation pipeline (`PATCH /api/boards/:boardId/cards/:cardId/move`) covering same-list reordering, cross-list moves, and empty destination lists without duplicating or losing cards. Cards can also be moved between lists directly from the task detail drawer.
+- **Gemini AI board summary**: Uses the official `@google/genai` SDK with **`gemini-3.5-flash-lite`**. The backend computes exact statistics (total, completed, in-progress, remaining, high/urgent pending, overdue, completion percentage), treats board content as untrusted data, requests structured JSON (`overview`, `risks`, `nextSteps`), and validates responses with Zod. Includes input size limits, timeouts, rate limiting, version-based caching, and in-flight duplicate request deduplication.
 
 ## Tech Stack
 
 - **Frontend**: React 19, Vite 6, Tailwind CSS v4, Lucide React, React Router, TanStack Query, `@dnd-kit`
-- **Backend**: Node.js (`>=20`, ES modules), Express 5, Mongoose 9, Zod 4, Helmet, CORS, `express-rate-limit`, `@google/genai`
-- **Database**: MongoDB (Atlas or local)
+- **Backend**: Node.js (`22.18.0`, ES modules), Express 5, Mongoose 9, Zod 4, Helmet, CORS, `express-rate-limit`, `@google/genai`
+- **Database**: MongoDB (Atlas in production)
 - **Testing**: Node.js built-in test runner (`node --test`), Supertest, `mongodb-memory-server`
+- **Hosting**: Single Render web service serving both the built React frontend (`client/dist`) and Express API (`/api/*`)
 
-## Architecture
+## Architecture & Database Design
 
 ```text
 FlowBoard-AI/
 ├── client/                  # React + Vite SPA (builds into client/dist)
 │   └── src/
-│       ├── api/             # REST client functions for boards, lists, cards, summary
-│       ├── components/      # Layout, UI primitives, board overview, Kanban, AI summary dialog
-│       ├── context/         # Guest workspace initialization and token restoration
+│       ├── api/             # REST API client functions
+│       ├── components/      # Shared layout, UI primitives, board & Kanban UI, AI summary dialog
+│       ├── context/         # Deduplicated guest workspace initialization
 │       ├── lib/             # API wrapper, storage helpers, formatting, QueryClient
 │       └── pages/           # BoardsOverviewPage, BoardDetailPage
 ├── server/                  # Express 5 API + production static file server
 │   ├── src/
 │   │   ├── config/          # Zod-validated env config & Mongoose connection
-│   │   ├── controllers/     # HTTP controllers
+│   │   ├── controllers/     # HTTP handlers
 │   │   ├── middleware/      # Workspace auth, Zod validation, rate limits, error handler
-│   │   ├── models/          # Workspace & Board (embedded lists/cards) schemas
+│   │   ├── models/          # Workspace & Board (embedded lists/cards)
 │   │   ├── routes/          # Health, workspace, and board routes
 │   │   ├── schemas/         # Zod request validation schemas
 │   │   ├── services/        # Workspace, atomic board/move, and Gemini summary services
 │   │   └── utils/           # AppError and token crypto helpers
 │   └── tests/               # Integration tests against isolated in-memory MongoDB
 ├── .env.example
+├── .node-version            # Pinned Node.js LTS version (22.18.0)
 ├── package.json             # Root scripts
-└── render.yaml              # Render free web service blueprint
+└── render.yaml              # Render blueprint configuration
 ```
 
-### Database Design
-
-- **`Workspace`**: Stores `tokenHash` (unique, indexed, `select: false`), `label`, `lastActiveAt`, and timestamps. Raw workspace tokens are returned once on creation and never stored in plaintext.
-- **`Board`**: Stores `workspaceId` (indexed ref), `title`, `description`, `version` (optimistic concurrency counter), timestamps, and ordered embedded `lists`.
-  - **Embedded List**: Stable UUID `id`, `title`, `status` (`todo | in_progress | review | done | custom`), and ordered embedded `cards`.
-  - **Embedded Card**: Stable UUID `id`, `title`, `description`, `priority` (`low | medium | high | urgent`), optional `dueDate`, and timestamps.
+- **`Workspace` collection**: `tokenHash` (unique, indexed, `select: false`), `label`, `lastActiveAt`, timestamps.
+- **`Board` collection**: `workspaceId` (indexed ref), `title`, `description`, `version`, timestamps, and embedded ordered `lists` containing embedded ordered `cards` with stable UUID `id` fields.
 
 ## API Overview
 
@@ -61,7 +64,7 @@ FlowBoard-AI/
 | `GET` | `/api/boards` | Bearer | List boards in the workspace |
 | `POST` | `/api/boards` | Bearer | Create a board |
 | `GET` | `/api/boards/:boardId` | Bearer | Get a board with ordered lists and cards |
-| `PATCH` | `/api/boards/:boardId` | Bearer | Update board metadata (requires `version`) |
+| `PATCH` | `/api/boards/:boardId` | Bearer | Update board title/description (requires `version`) |
 | `DELETE` | `/api/boards/:boardId` | Bearer | Delete a board (optional `?version=N`) |
 | `POST` | `/api/boards/:boardId/lists` | Bearer | Add a list (requires `version`) |
 | `PATCH` | `/api/boards/:boardId/lists/:listId` | Bearer | Update list title/status (requires `version`) |
@@ -72,21 +75,21 @@ FlowBoard-AI/
 | `PATCH` | `/api/boards/:boardId/cards/:cardId/move` | Bearer | Atomically reorder or move a card (requires `version`) |
 | `POST` | `/api/boards/:boardId/summary` | Bearer | Compute stats & generate Gemini AI board summary |
 
-## Local Development
+## Local Setup
 
 ### Prerequisites
-- Node.js `>=20`
+- Node.js `22.x`
 - MongoDB (local or MongoDB Atlas)
 - Optional: Google Gemini API key for AI board summaries
 
-### Setup
+### Install & Configure
 
 ```bash
 npm run install:all
 cp .env.example server/.env
 ```
 
-Fill in `server/.env`:
+Set required values in `server/.env`:
 
 ```env
 NODE_ENV=development
@@ -109,50 +112,35 @@ VITE_API_BASE_URL=/api
 ### Run
 
 ```bash
-# Run frontend (http://localhost:5173) and backend (http://localhost:5000) together
-npm run dev
-
-# Or run separately
-npm run dev:server
-npm run dev:client
+npm run dev          # Frontend (http://localhost:5173) + Backend (http://localhost:5000)
+npm run dev:server   # Backend only
+npm run dev:client   # Frontend only
 ```
 
-## Testing & Verification
+## Verification & Quality
+
+- **22 passing backend integration tests** (`4 suites, 22 passed, 0 failed`) running against isolated in-memory MongoDB (`mongodb-memory-server`), covering workspace auth/isolation, CRUD & persistence, validation, atomic version conflicts, drag-and-drop move invariants, statistics calculation, caching/deduplication, and Gemini error handling.
+- **0 reported dependency vulnerabilities** across root, `client`, and `server` (`npm run audit:all`).
+- **Live Gemini integration test verified** against `gemini-3.5-flash-lite`.
 
 ```bash
-# Run backend integration tests (uses isolated in-memory MongoDB)
-npm test
-
-# Build frontend into client/dist
-npm run build
-
-# Run dependency security audits across root, client, and server
-npm run audit:all
+npm test             # Run backend integration test suite
+npm run build        # Build frontend into client/dist
+npm run audit:all    # Run npm audit for root, client, and server
 ```
 
-## Deployment (Render)
+## Deployment
 
-FlowBoard AI deploys as a single Render web service serving both the API (`/api/*`) and the built React SPA (`client/dist`) with Express 5 SPA routing fallback (`/{*splat}`).
+Deployed as a single Render web service using [render.yaml](render.yaml), which serves both the Express API under `/api/*` and the built React SPA from `client/dist` with Express 5 SPA fallback routing (`/{*splat}`). Unknown `/api/*` routes return JSON `404`.
 
-Using the included [render.yaml](render.yaml):
-
-1. Push the repository to GitHub.
-2. In Render, create a new **Blueprint** or **Web Service** pointing to the repository.
-3. Verify settings:
-   - **Build command**: `npm --prefix server install --omit=dev && npm --prefix client install && npm --prefix client run build`
-   - **Start command**: `npm start`
-   - **Health check path**: `/api/health`
-4. Configure secret environment variables in Render:
-   - `MONGODB_URI` — your MongoDB Atlas connection string
-   - `CLIENT_ORIGIN` — your deployed Render URL (e.g. `https://flowboard-ai.onrender.com`)
-   - `GEMINI_API_KEY` — your Gemini API key
-   - `GEMINI_MODEL` — e.g. `gemini-3.5-flash-lite` (or another available Gemini model)
-
-The server respects `process.env.PORT` and binds to `0.0.0.0`. Unknown `/api/*` routes always return JSON `404`.
+- **Build command:** `npm --prefix server ci --omit=dev && npm --prefix client ci --include=dev && npm --prefix client run build`
+- **Start command:** `npm start`
+- **Health check path:** `/api/health`
+- **Required secrets:** `MONGODB_URI`, `CLIENT_ORIGIN` (`https://flowboard-ai-36ch.onrender.com`), `GEMINI_API_KEY`
 
 ## Limitations & Future Improvements
 
-- **Guest workspace persistence**: Access tokens are stored in browser `localStorage`; clearing site data creates a new workspace. User accounts/OAuth can be added if multi-device sync is needed.
-- **In-memory AI summary cache & rate limiter**: Suitable for a single free-tier instance; multi-instance deployments would benefit from Redis-backed caching and rate limiting.
-- **List reordering**: Cards can be reordered and moved across lists; dragging entire lists to reorder columns is a natural next enhancement.
-- **Automated E2E UI tests**: Backend CRUD, concurrency, isolation, drag-and-drop move invariants, and Gemini validation are covered by automated integration tests; Playwright browser tests could be added for end-to-end UI regression coverage.
+- **Free-tier cold starts**: Render's free web service spins down when idle, causing a brief startup delay on the first visit.
+- **Guest workspace persistence**: Workspace tokens are stored in browser `localStorage`; clearing browser data creates a new workspace. Adding user accounts/OAuth would enable cross-device sync.
+- **In-memory cache & rate limits**: Suitable for a single free-tier instance; multi-instance deployments would use Redis.
+- **Column reordering**: Cards can be reordered within lists and moved across lists; dragging entire columns to reorder lists is a natural next step.
