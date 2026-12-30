@@ -1,0 +1,19 @@
+{
+  "fileId": "02447c6c-77d5-40c3-ae6f-71a2547f5c20",
+  "screenId": "932edcf7-ec4c-44ac-873a-71becb38c304",
+  "name": "Main Kanban board",
+  "prompt": "FlowBoard AI desktop app. Use the shared FlowBoard sidebar exactly as supplied. Hero screen is the board “Spring product launch”, with compact height and everyday laptop readability. Main area starts with small breadcrumb “Boards / Spring product launch”, then a single-line header: board title at text-2xl, a quiet factual status “14 tasks · 5 done (36%)”, and right aligned outlined/ghost Button with Lucide.Sparkles labeled “AI Summary”; a small secondary “…” menu button with Lucide.MoreHorizontal is allowed only as the board menu. Do not add charts or marketing copy. Under the header, a horizontally scrollable row of four Kanban list wells, each softly tinted from neutral theme roles, with minimal border, modest corners and a small padding. Column names and task counts: To Do 4, In Progress 3, Review 2, Done 5. Every list header has its name, count as plain muted text, and an actionable three-dot list menu button. Each task card is a real task in a white-ish raised surface with subtle border, visible six-dot drag handle (Lucide.GripVertical) aligned left as an affordance, title, and a restrained priority label plus optional date. Preserve clear contrast. To Do cards: “Confirm launch date with sales” (High, Jun 12); “Write launch email” (Medium); “Prepare demo environment” (Medium, Jun 14); “Draft release notes” (Low). In Progress: “Finalize pricing page” (High, Jun 11); “QA signup flow” (Urgent, Jun 10); “Build launch checklist” (Medium). Review: “Product announcement copy” (High, Jun 12); “Homepage hero visual” (Medium). Done: “Define launch goals” (Low); “Choose campaign channels” (Medium); “Brief customer support” (Low); “Create beta feedback form” (Low); “Set up analytics events” (Medium). Priorities are short text labels; use restrained color treatment only if necessary for scanability, never a decorative badge on every piece of UI. In each list, a small “+ Add card” control below task cards. After the four columns, visible outlined “+ Add list” control, following horizontally in the board row; horizontal overflow is allowed for additional lists, but all four named lists should fit comfortably on ordinary laptop width after sidebar. Use a thin divider above board columns. Make one Review task “Product announcement copy” clearly look openable/clickable and associate it with the separate task detail design. Keep spacing compact and consistent; no avatars or invented functionality.\n\nThe shared markup below is drawn once for every screen of the app. Light this screen's own item in it and give it this screen's title; change nothing else in it.",
+  "fidelity": "ui",
+  "screenType": "desktop",
+  "theme": {
+    "id": "6befcd25-f00b-4189-a67a-0311bb28b926",
+    "name": "Quiet Canopy",
+    "mode": "light"
+  },
+  "fragments": [
+    {
+      "purpose": "shared markup 1",
+      "markup": "<aside className=\"fixed inset-y-0 left-0 flex w-56 flex-col border-r border-border bg-sidebar px-4 py-5\" aria-label=\"FlowBoard AI sidebar\"><div className=\"flex items-center gap-2\"><span className=\"text-lg font-semibold tracking-tight text-foreground\">flowboard</span><span className=\"rounded-sm border border-border px-1.5 py-0.5 text-xs font-medium text-muted-foreground\">AI</span></div><nav className=\"mt-8 flex flex-col gap-1\"><a href=\"#boards\" aria-current=\"page\" className=\"flex items-center gap-3 rounded-sm bg-primary px-3 py-2 text-sm font-medium text-primary-foreground\"><Lucide.LayoutDashboard className=\"h-4 w-4\" />Boards</a></nav><div className=\"mt-auto flex items-center justify-between px-1\"><span className=\"text-xs text-muted-foreground\">Guest workspace</span><span className=\"rounded-sm border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground\">Local</span></div></aside>"
+    }
+  ]
+}

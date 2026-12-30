@@ -1,0 +1,19 @@
+{
+  "fileId": "02447c6c-77d5-40c3-ae6f-71a2547f5c20",
+  "screenId": "fa61603d-1518-4d9d-9a3e-2a41e147b9ad",
+  "name": "Boards overview",
+  "prompt": "FlowBoard AI desktop app. Use the shared FlowBoard sidebar exactly as supplied; main content begins to its right and uses a wide, calm max-width layout. Design a compact editorial Boards overview in a warm neutral page surface with crisp near-black typography, restrained botanical accent and thin borders. No account signup, teams or settings. Top content: small breadcrumb/current section label “Workspace”, then title “Your boards” at text-2xl, regular-to-semibold, plus one prominent Button “Create board” with Lucide.Plus aligned right. Below, show a plain count line “3 boards · 33 tasks” (all task counts are actual). Main content is an uncluttered vertical list of three board rows with divider lines, not individual dashboard cards. Each row shows board name, a small factual summary, a thin progress bar and a right-aligned task tally and completion percent, then a Lucide.ChevronRight affordance. Exact data: “Spring product launch” — “Release planning · Updated today” — 14 tasks total, 5 done, 36%; “Website refresh” — “Design and content · Updated yesterday” — 8 tasks total, 3 done, 38%; “Q2 content calendar” — “Campaign planning · Updated 2 days ago” — 11 tasks total, 7 done, 64%. Ensure progress fills correspond to percentages and labels. Give the first row a quiet selected/hover-like accent treatment only, but retain a white/neutral surface and no overdecoration. No analytics or additional widgets. Keep overall vertical density compact with generous row click target and visible whitespace below the list. Controls: Create board button, board rows are links, each has a clear open affordance.\n\nThe shared markup below is drawn once for every screen of the app. Light this screen's own item in it and give it this screen's title; change nothing else in it.",
+  "fidelity": "ui",
+  "screenType": "desktop",
+  "theme": {
+    "id": "6befcd25-f00b-4189-a67a-0311bb28b926",
+    "name": "Quiet Canopy",
+    "mode": "light"
+  },
+  "fragments": [
+    {
+      "purpose": "shared markup 1",
+      "markup": "<aside className=\"fixed inset-y-0 left-0 flex w-56 flex-col border-r border-border bg-sidebar px-4 py-5\" aria-label=\"FlowBoard AI sidebar\"><div className=\"flex items-center gap-2\"><span className=\"text-lg font-semibold tracking-tight text-foreground\">flowboard</span><span className=\"rounded-sm border border-border px-1.5 py-0.5 text-xs font-medium text-muted-foreground\">AI</span></div><nav className=\"mt-8 flex flex-col gap-1\"><a href=\"#boards\" aria-current=\"page\" className=\"flex items-center gap-3 rounded-sm bg-primary px-3 py-2 text-sm font-medium text-primary-foreground\"><Lucide.LayoutDashboard className=\"h-4 w-4\" />Boards</a></nav><div className=\"mt-auto flex items-center justify-between px-1\"><span className=\"text-xs text-muted-foreground\">Guest workspace</span><span className=\"rounded-sm border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground\">Local</span></div></aside>"
+    }
+  ]
+}

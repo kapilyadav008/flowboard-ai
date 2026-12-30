@@ -1,0 +1,19 @@
+{
+  "fileId": "02447c6c-77d5-40c3-ae6f-71a2547f5c20",
+  "screenId": "d5fe2f14-a858-4941-b92c-3e360460131f",
+  "name": "Task detail drawer",
+  "prompt": "FlowBoard AI desktop app, task detail state for the “Spring product launch” board. Use the shared FlowBoard sidebar exactly as supplied. This is a full page screenshot of the Kanban board in the background with a right-side task detail drawer open; build a simplified but recognizable board backdrop with breadcrumb, title and four columns To Do (4), In Progress (3), Review (2), Done (5), with the Review card “Product announcement copy” visibly selected. On top, add a dimmed page backdrop and a right drawer about 440px wide, full available height, white/card surface with left border and small shadow; avoid glass. Drawer top row: compact title “Task details”, a close icon button, then a divider. The task is titled “Product announcement copy” in an editable Input. Description in editable Textarea: “Shape the announcement around the faster setup flow and the new team handoff. Keep the first paragraph focused on the customer outcome.” Add a tidy FieldGroup of editable controls: Priority Select options Low, Medium, High, Urgent; initial High. Due date Input type date with initial 2026-06-12, labeled “Due date”. List status Select options To Do, In Progress, Review, Done; initial Review. Put Save changes primary Button in footer and Delete task destructive/outline Button. State behavior required: input fields bind to state, priority and status Selects bind to state; saving marks the task as saved with a small quiet “Saved” status and persists edited values in the shown state. Delete task opens a compact confirmation dialog with title “Delete this task?”, description “This removes Product announcement copy from this board.”, Cancel and “Delete task” destructive action; confirm swaps drawer body to a clear “Task deleted” confirmation with a Close button. Keep the drawer focused, direct and implementable; no comments, attachments, collaborators or extra controls. Provide initial state title “Product announcement copy”, description as above, priority “High”, dueDate “2026-06-12”, status “Review”, deleteConfirm false, deleted false, saved false. Ensure handlers use only supported prototype state calls. The background board remains static and only reinforces the context.\n\nThe shared markup below is drawn once for every screen of the app. Light this screen's own item in it and give it this screen's title; change nothing else in it.",
+  "fidelity": "ui",
+  "screenType": "desktop",
+  "theme": {
+    "id": "6befcd25-f00b-4189-a67a-0311bb28b926",
+    "name": "Quiet Canopy",
+    "mode": "light"
+  },
+  "fragments": [
+    {
+      "purpose": "shared markup 1",
+      "markup": "<aside className=\"fixed inset-y-0 left-0 flex w-56 flex-col border-r border-border bg-sidebar px-4 py-5\" aria-label=\"FlowBoard AI sidebar\"><div className=\"flex items-center gap-2\"><span className=\"text-lg font-semibold tracking-tight text-foreground\">flowboard</span><span className=\"rounded-sm border border-border px-1.5 py-0.5 text-xs font-medium text-muted-foreground\">AI</span></div><nav className=\"mt-8 flex flex-col gap-1\"><a href=\"#boards\" aria-current=\"page\" className=\"flex items-center gap-3 rounded-sm bg-primary px-3 py-2 text-sm font-medium text-primary-foreground\"><Lucide.LayoutDashboard className=\"h-4 w-4\" />Boards</a></nav><div className=\"mt-auto flex items-center justify-between px-1\"><span className=\"text-xs text-muted-foreground\">Guest workspace</span><span className=\"rounded-sm border border-border px-2 py-0.5 text-xs font-medium text-muted-foreground\">Local</span></div></aside>"
+    }
+  ]
+}
