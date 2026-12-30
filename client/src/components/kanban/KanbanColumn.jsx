@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
+import { useDroppable } from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Ellipsis, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Button } from '../ui/Button.jsx';
 import { TaskCard } from './TaskCard.jsx';
@@ -8,6 +10,8 @@ export function KanbanColumn({
   index,
   selectedCardId,
   isAddingCard,
+  dragDisabled = false,
+  isActiveDropTarget = false,
   onOpenCard,
   onAddCard,
   onEditList,
@@ -20,7 +24,13 @@ export function KanbanColumn({
   const menuRef = useRef(null);
   const inputRef = useRef(null);
 
+  const { setNodeRef: setDropRef, isOver } = useDroppable({
+    id: `list:${list.id}`,
+    data: { type: 'list', listId: list.id },
+  });
+
   const bgClass = index % 2 === 0 ? 'bg-muted' : 'bg-secondary';
+  const showDropHighlight = isOver || isActiveDropTarget;
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -63,10 +73,15 @@ export function KanbanColumn({
     }
   };
 
+  const cardIds = list.cards.map((card) => card.id);
+
   return (
     <section
+      ref={setDropRef}
       aria-label={`${list.title}, ${list.cards.length} ${list.cards.length === 1 ? 'task' : 'tasks'}`}
-      className={`flex w-60 shrink-0 flex-col gap-2 rounded-md border border-border p-2 ${bgClass}`}
+      className={`flex w-60 shrink-0 flex-col gap-2 rounded-md border p-2 transition-colors ${bgClass} ${
+        showDropHighlight ? 'border-primary bg-accent/60' : 'border-border'
+      }`}
     >
       <header className="flex items-center justify-between gap-2 px-1 py-1">
         <div className="flex min-w-0 items-center gap-2">
@@ -119,16 +134,25 @@ export function KanbanColumn({
         </div>
       </header>
 
-      <div className="flex flex-col gap-2">
-        {list.cards.map((card) => (
-          <TaskCard
-            key={card.id}
-            card={card}
-            selected={selectedCardId === card.id}
-            onOpen={(selected) => onOpenCard(list, selected)}
-          />
-        ))}
-      </div>
+      <SortableContext items={cardIds} strategy={verticalListSortingStrategy}>
+        <div className="flex min-h-[2.5rem] flex-col gap-2">
+          {list.cards.length === 0 && showDropHighlight && (
+            <div className="flex h-14 items-center justify-center rounded-md border border-dashed border-primary/50 bg-card/60 text-xs text-muted-foreground">
+              Drop task here
+            </div>
+          )}
+          {list.cards.map((card) => (
+            <TaskCard
+              key={card.id}
+              card={card}
+              listId={list.id}
+              selected={selectedCardId === card.id}
+              dragDisabled={dragDisabled}
+              onOpen={(selected) => onOpenCard(list, selected)}
+            />
+          ))}
+        </div>
+      </SortableContext>
 
       {composing ? (
         <form onSubmit={handleSubmitCard} className="mt-1 space-y-2 rounded-md border border-border bg-card p-2">

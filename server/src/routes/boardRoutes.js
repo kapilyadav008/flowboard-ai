@@ -7,7 +7,7 @@ import {
   deleteBoard,
 } from '../controllers/boardController.js';
 import { createList, updateList, deleteList } from '../controllers/listController.js';
-import { createCard, updateCard, deleteCard } from '../controllers/cardController.js';
+import { createCard, updateCard, deleteCard, moveCard } from '../controllers/cardController.js';
 import { authWorkspace } from '../middleware/authWorkspace.js';
 import { validate } from '../middleware/validate.js';
 import {
@@ -27,6 +27,8 @@ import {
   createCardBodySchema,
   updateCardBodySchema,
   deleteCardBodySchema,
+  moveCardParamsSchema,
+  moveCardBodySchema,
 } from '../schemas/cardSchemas.js';
 
 const router = Router();
@@ -66,6 +68,11 @@ router.delete(
 );
 
 // Cards
+router.patch(
+  '/:boardId/cards/:cardId/move',
+  validate({ params: moveCardParamsSchema, body: moveCardBodySchema }),
+  moveCard
+);
 router.post(
   '/:boardId/lists/:listId/cards',
   validate({ params: listParamsSchema, body: createCardBodySchema }),

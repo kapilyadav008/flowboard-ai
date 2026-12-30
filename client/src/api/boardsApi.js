@@ -76,3 +76,13 @@ export function deleteCard(boardId, listId, cardId, version) {
     }
   );
 }
+
+export function moveCard(boardId, cardId, payload) {
+  return apiRequest(
+    `/boards/${boardId}/cards/${encodeURIComponent(cardId)}/move`,
+    {
+      method: 'PATCH',
+      body: payload,
+    }
+  );
+}

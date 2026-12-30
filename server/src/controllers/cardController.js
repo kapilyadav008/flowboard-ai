@@ -40,3 +40,16 @@ export async function deleteCard(req, res) {
     data: board,
   });
 }
+
+export async function moveCard(req, res) {
+  const board = await boardService.moveCard(
+    req.workspace._id,
+    req.validated.params.boardId,
+    req.validated.params.cardId,
+    req.validated.body
+  );
+  res.status(200).json({
+    success: true,
+    data: board,
+  });
+}

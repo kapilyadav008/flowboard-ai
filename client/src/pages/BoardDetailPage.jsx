@@ -1,6 +1,17 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  DndContext,
+  DragOverlay,
+  KeyboardSensor,
+  PointerSensor,
+  TouchSensor,
+  closestCorners,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { Ellipsis, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
 import {
   fetchBoard,
@@ -12,14 +23,16 @@ import {
   createCard,
   updateCard,
   deleteCard,
+  moveCard,
 } from '../api/boardsApi.js';
-import { getBoardStats } from '../lib/format.js';
+import { applyLocalCardMove, getBoardStats, toDateInputValue } from '../lib/format.js';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog.jsx';
 import { Toast } from '../components/ui/Toast.jsx';
 import { BoardFormDialog } from '../components/boards/BoardFormDialog.jsx';
 import { KanbanColumn } from '../components/kanban/KanbanColumn.jsx';
+import { TaskCard } from '../components/kanban/TaskCard.jsx';
 import { ListFormDialog } from '../components/kanban/ListFormDialog.jsx';
 import { TaskDetailDrawer } from '../components/kanban/TaskDetailDrawer.jsx';
 import { AiSummaryPlaceholderDialog } from '../components/kanban/AiSummaryPlaceholderDialog.jsx';
@@ -35,12 +48,26 @@ export function BoardDetailPage() {
   const [deleteBoardOpen, setDeleteBoardOpen] = useState(false);
   const [aiDialogOpen, setAiDialogOpen] = useState(false);
 
-  const [listDialog, setListDialog] = useState(null); // { mode: 'create' | 'edit', list? }
+  const [listDialog, setListDialog] = useState(null);
   const [deletingList, setDeletingList] = useState(null);
-  const [selectedTask, setSelectedTask] = useState(null); // { listId, cardId }
+  const [selectedTask, setSelectedTask] = useState(null);
+  const [activeDragCard, setActiveDragCard] = useState(null);
+  const [overListId, setOverListId] = useState(null);
   const [notice, setNotice] = useState(null);
 
   const boardMenuRef = useRef(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 5 },
+    }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 150, tolerance: 8 },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   const showNotice = useCallback((type, message) => {
     setNotice({ type, message });
@@ -167,11 +194,48 @@ export function BoardDetailPage() {
     onError: (err) => handleMutationError(err, 'Could not create task.'),
   });
 
-  const updateCardMutation = useMutation({
-    mutationFn: ({ listId, cardId, payload }) => updateCard(boardId, listId, cardId, payload),
-    onSuccess: (data) => {
-      applyBoardUpdate(data.board);
-      showNotice('success', 'Task saved.');
+  const saveCardMutation = useMutation({
+    mutationFn: async ({ sourceListId, card, values, version }) => {
+      const fieldsChanged =
+        values.title !== (card.title || '') ||
+        values.description !== (card.description || '') ||
+        values.priority !== (card.priority || 'medium') ||
+        (values.dueDate || '') !== toDateInputValue(card.dueDate);
+      const listChanged = values.targetListId && values.targetListId !== sourceListId;
+
+      let latestBoard = null;
+      let nextVersion = version;
+
+      if (fieldsChanged) {
+        const updated = await updateCard(boardId, sourceListId, card.id, {
+          version: nextVersion,
+          title: values.title,
+          description: values.description,
+          priority: values.priority,
+          dueDate: values.dueDate,
+        });
+        latestBoard = updated.board;
+        nextVersion = updated.board.version;
+      }
+
+      if (listChanged) {
+        const targetList = (latestBoard || board).lists.find((l) => l.id === values.targetListId);
+        const targetIndex = targetList ? targetList.cards.length : 0;
+        latestBoard = await moveCard(boardId, card.id, {
+          sourceListId,
+          targetListId: values.targetListId,
+          targetIndex,
+          version: nextVersion,
+        });
+      }
+
+      return latestBoard;
+    },
+    onSuccess: (updatedBoard) => {
+      if (updatedBoard) {
+        applyBoardUpdate(updatedBoard);
+        showNotice('success', 'Task saved.');
+      }
       setSelectedTask(null);
     },
     onError: (err) => handleMutationError(err, 'Could not save task.'),
@@ -186,6 +250,131 @@ export function BoardDetailPage() {
     },
     onError: (err) => handleMutationError(err, 'Could not delete task.'),
   });
+
+  const moveCardMutation = useMutation({
+    mutationFn: ({ cardId, sourceListId, targetListId, targetIndex, version }) =>
+      moveCard(boardId, cardId, {
+        sourceListId,
+        targetListId,
+        targetIndex,
+        version,
+      }),
+    onMutate: async (variables) => {
+      await queryClient.cancelQueries({ queryKey: ['board', boardId] });
+      const previousBoard = queryClient.getQueryData(['board', boardId]);
+      if (previousBoard) {
+        const optimistic = applyLocalCardMove(previousBoard, variables);
+        queryClient.setQueryData(['board', boardId], optimistic);
+      }
+      return { previousBoard };
+    },
+    onSuccess: (updatedBoard) => {
+      applyBoardUpdate(updatedBoard);
+    },
+    onError: (err, _variables, context) => {
+      if (context?.previousBoard) {
+        queryClient.setQueryData(['board', boardId], context.previousBoard);
+      }
+      queryClient.invalidateQueries({ queryKey: ['board', boardId] });
+      handleMutationError(err, 'Could not move task. Restored previous order.');
+    },
+  });
+
+  const isBoardBusy =
+    updateBoardMutation.isPending ||
+    deleteBoardMutation.isPending ||
+    createListMutation.isPending ||
+    updateListMutation.isPending ||
+    deleteListMutation.isPending ||
+    createCardMutation.isPending ||
+    saveCardMutation.isPending ||
+    deleteCardMutation.isPending ||
+    moveCardMutation.isPending;
+
+  const findCardLocation = useCallback(
+    (cardId) => {
+      if (!board?.lists) return null;
+      for (const list of board.lists) {
+        const index = list.cards.findIndex((c) => c.id === cardId);
+        if (index !== -1) {
+          return { list, card: list.cards[index], index };
+        }
+      }
+      return null;
+    },
+    [board]
+  );
+
+  const resolveDropTargetListId = useCallback(
+    (over) => {
+      if (!over) return null;
+      const data = over.data?.current;
+      if (data?.type === 'list') return data.listId;
+      if (data?.type === 'card') return data.listId;
+      const loc = findCardLocation(over.id);
+      return loc ? loc.list.id : null;
+    },
+    [findCardLocation]
+  );
+
+  const handleDragStart = (event) => {
+    if (isBoardBusy) return;
+    const loc = findCardLocation(event.active.id);
+    if (loc) {
+      setActiveDragCard(loc.card);
+      setOverListId(loc.list.id);
+    }
+  };
+
+  const handleDragOver = (event) => {
+    setOverListId(resolveDropTargetListId(event.over));
+  };
+
+  const handleDragCancel = () => {
+    setActiveDragCard(null);
+    setOverListId(null);
+  };
+
+  const handleDragEnd = (event) => {
+    const { active, over } = event;
+    setActiveDragCard(null);
+    setOverListId(null);
+
+    if (!over || !board || isBoardBusy) return;
+
+    const sourceLoc = findCardLocation(active.id);
+    if (!sourceLoc) return;
+
+    const targetListId = resolveDropTargetListId(over);
+    if (!targetListId) return;
+
+    const targetList = board.lists.find((l) => l.id === targetListId);
+    if (!targetList) return;
+
+    const isSameList = sourceLoc.list.id === targetListId;
+    const overData = over.data?.current;
+
+    let targetIndex;
+    if (overData?.type === 'card') {
+      const overIndex = targetList.cards.findIndex((c) => c.id === over.id);
+      targetIndex = overIndex === -1 ? (isSameList ? sourceLoc.index : targetList.cards.length) : overIndex;
+    } else {
+      // Dropped on the column container (including empty lists) -> append to end.
+      targetIndex = isSameList ? targetList.cards.length - 1 : targetList.cards.length;
+    }
+
+    if (isSameList && targetIndex === sourceLoc.index) {
+      return;
+    }
+
+    moveCardMutation.mutate({
+      cardId: sourceLoc.card.id,
+      sourceListId: sourceLoc.list.id,
+      targetListId,
+      targetIndex,
+      version: board.version,
+    });
+  };
 
   if (isLoading) {
     return (
@@ -312,47 +501,63 @@ export function BoardDetailPage() {
 
       <div className="my-4 border-b border-border" />
 
-      <div className="overflow-x-auto pb-6">
-        <div className="flex w-max items-start gap-3">
-          {board.lists.map((list, idx) => (
-            <KanbanColumn
-              key={list.id}
-              list={list}
-              index={idx}
-              selectedCardId={activeCard?.id || null}
-              isAddingCard={createCardMutation.isPending}
-              onOpenCard={(cardList, card) => {
-                updateCardMutation.reset();
-                setSelectedTask({ listId: cardList.id, cardId: card.id });
-              }}
-              onAddCard={(listId, cardPayload) =>
-                createCardMutation.mutateAsync({
-                  listId,
-                  payload: { version: board.version, ...cardPayload },
-                })
-              }
-              onEditList={(target) => {
-                updateListMutation.reset();
-                setListDialog({ mode: 'edit', list: target });
-              }}
-              onDeleteList={setDeletingList}
-            />
-          ))}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCorners}
+        onDragStart={handleDragStart}
+        onDragOver={handleDragOver}
+        onDragCancel={handleDragCancel}
+        onDragEnd={handleDragEnd}
+      >
+        <div className="overflow-x-auto pb-6">
+          <div className="flex w-max items-start gap-3">
+            {board.lists.map((list, idx) => (
+              <KanbanColumn
+                key={list.id}
+                list={list}
+                index={idx}
+                selectedCardId={activeCard?.id || null}
+                isAddingCard={createCardMutation.isPending}
+                dragDisabled={isBoardBusy}
+                isActiveDropTarget={Boolean(activeDragCard && overListId === list.id)}
+                onOpenCard={(cardList, card) => {
+                  saveCardMutation.reset();
+                  setSelectedTask({ listId: cardList.id, cardId: card.id });
+                }}
+                onAddCard={(listId, cardPayload) =>
+                  createCardMutation.mutateAsync({
+                    listId,
+                    payload: { version: board.version, ...cardPayload },
+                  })
+                }
+                onEditList={(target) => {
+                  updateListMutation.reset();
+                  setListDialog({ mode: 'edit', list: target });
+                }}
+                onDeleteList={setDeletingList}
+              />
+            ))}
 
-          <Button
-            variant="outline"
-            size="sm"
-            className="mt-1 shrink-0"
-            onClick={() => {
-              createListMutation.reset();
-              setListDialog({ mode: 'create' });
-            }}
-          >
-            <Plus className="size-4" />
-            Add list
-          </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="mt-1 shrink-0"
+              disabled={isBoardBusy}
+              onClick={() => {
+                createListMutation.reset();
+                setListDialog({ mode: 'create' });
+              }}
+            >
+              <Plus className="size-4" />
+              Add list
+            </Button>
+          </div>
         </div>
-      </div>
+
+        <DragOverlay>
+          {activeDragCard ? <TaskCard card={activeDragCard} isOverlay /> : null}
+        </DragOverlay>
+      </DndContext>
 
       <BoardFormDialog
         open={editBoardOpen}
@@ -423,22 +628,18 @@ export function BoardDetailPage() {
       <TaskDetailDrawer
         open={Boolean(activeCard && activeList)}
         list={activeList}
+        lists={board.lists}
         card={activeCard}
-        isSaving={updateCardMutation.isPending}
+        isSaving={saveCardMutation.isPending}
         isDeleting={deleteCardMutation.isPending}
-        errorMessage={updateCardMutation.error?.message || ''}
+        errorMessage={saveCardMutation.error?.message || ''}
         onClose={() => setSelectedTask(null)}
         onSave={(values) =>
-          updateCardMutation.mutate({
-            listId: activeList.id,
-            cardId: activeCard.id,
-            payload: {
-              version: board.version,
-              title: values.title,
-              description: values.description,
-              priority: values.priority,
-              dueDate: values.dueDate,
-            },
+          saveCardMutation.mutate({
+            sourceListId: activeList.id,
+            card: activeCard,
+            values,
+            version: board.version,
           })
         }
         onDelete={() =>

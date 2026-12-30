@@ -71,3 +71,34 @@ export function getBoardStats(board) {
   const percent = totalTasks === 0 ? 0 : Math.round((doneTasks / totalTasks) * 100);
   return { totalTasks, doneTasks, percent };
 }
+
+export function applyLocalCardMove(board, { cardId, sourceListId, targetListId, targetIndex }) {
+  if (!board?.lists) return board;
+
+  const sourceList = board.lists.find((l) => l.id === sourceListId);
+  const targetList = board.lists.find((l) => l.id === targetListId);
+  if (!sourceList || !targetList) return board;
+
+  const movedCard = sourceList.cards.find((c) => c.id === cardId);
+  if (!movedCard) return board;
+
+  return {
+    ...board,
+    lists: board.lists.map((list) => {
+      let cards = list.cards;
+
+      if (list.id === sourceListId) {
+        cards = cards.filter((c) => c.id !== cardId);
+      }
+
+      if (list.id === targetListId) {
+        const clampedIndex = Math.max(0, Math.min(targetIndex, cards.length));
+        const nextCards = [...cards];
+        nextCards.splice(clampedIndex, 0, movedCard);
+        return { ...list, cards: nextCards };
+      }
+
+      return list.id === sourceListId ? { ...list, cards } : list;
+    }),
+  };
+}

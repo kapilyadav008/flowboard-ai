@@ -7,6 +7,7 @@ import { PRIORITY_OPTIONS, toDateInputValue } from '../../lib/format.js';
 export function TaskDetailDrawer({
   open,
   list,
+  lists = [],
   card,
   isSaving = false,
   isDeleting = false,
@@ -19,20 +20,22 @@ export function TaskDetailDrawer({
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState('medium');
   const [dueDate, setDueDate] = useState('');
+  const [targetListId, setTargetListId] = useState('');
   const [validationError, setValidationError] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const titleRef = useRef(null);
 
   useEffect(() => {
-    if (open && card) {
+    if (open && card && list) {
       setTitle(card.title || '');
       setDescription(card.description || '');
       setPriority(card.priority || 'medium');
       setDueDate(toDateInputValue(card.dueDate));
+      setTargetListId(list.id);
       setValidationError('');
       setConfirmOpen(false);
     }
-  }, [open, card]);
+  }, [open, card, list]);
 
   useEffect(() => {
     if (!open) return;
@@ -64,6 +67,7 @@ export function TaskDetailDrawer({
       description: description.trim(),
       priority,
       dueDate: dueDate || null,
+      targetListId: targetListId || list.id,
     });
   };
 
@@ -167,10 +171,21 @@ export function TaskDetailDrawer({
               </div>
 
               <div>
-                <span className="block text-sm font-medium">List</span>
-                <div className="mt-1.5 flex h-[38px] items-center rounded-md border border-border bg-muted/60 px-3 text-sm text-muted-foreground">
-                  <span className="truncate">{list.title}</span>
-                </div>
+                <label htmlFor="task-list-select" className="block text-sm font-medium">
+                  List status
+                </label>
+                <select
+                  id="task-list-select"
+                  value={targetListId}
+                  onChange={(e) => setTargetListId(e.target.value)}
+                  className="mt-1.5 w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/20"
+                >
+                  {lists.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 

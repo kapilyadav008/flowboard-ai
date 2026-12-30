@@ -42,3 +42,15 @@ export const updateCardBodySchema = z
 export const deleteCardBodySchema = z.object({
   version: versionSchema,
 });
+
+export const moveCardParamsSchema = z.object({
+  boardId: objectIdSchema,
+  cardId: z.string().trim().min(1).max(100),
+});
+
+export const moveCardBodySchema = z.object({
+  sourceListId: z.string().trim().min(1).max(100),
+  targetListId: z.string().trim().min(1).max(100),
+  targetIndex: z.number().int().min(0),
+  version: versionSchema,
+});
