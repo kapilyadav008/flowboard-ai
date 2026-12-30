@@ -8,6 +8,8 @@ import {
 } from '../controllers/boardController.js';
 import { createList, updateList, deleteList } from '../controllers/listController.js';
 import { createCard, updateCard, deleteCard, moveCard } from '../controllers/cardController.js';
+import { generateBoardSummary } from '../controllers/summaryController.js';
+import { aiSummaryRateLimiter } from '../middleware/rateLimiter.js';
 import { authWorkspace } from '../middleware/authWorkspace.js';
 import { validate } from '../middleware/validate.js';
 import {
@@ -48,6 +50,12 @@ router.delete(
   '/:boardId',
   validate({ params: boardIdParamsSchema, query: deleteBoardQuerySchema }),
   deleteBoard
+);
+router.post(
+  '/:boardId/summary',
+  aiSummaryRateLimiter,
+  validate({ params: boardIdParamsSchema }),
+  generateBoardSummary
 );
 
 // Lists

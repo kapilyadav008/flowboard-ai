@@ -24,6 +24,7 @@ import {
   updateCard,
   deleteCard,
   moveCard,
+  generateBoardSummary,
 } from '../api/boardsApi.js';
 import { applyLocalCardMove, getBoardStats, toDateInputValue } from '../lib/format.js';
 import { useWorkspace } from '../context/WorkspaceContext.jsx';
@@ -35,7 +36,7 @@ import { KanbanColumn } from '../components/kanban/KanbanColumn.jsx';
 import { TaskCard } from '../components/kanban/TaskCard.jsx';
 import { ListFormDialog } from '../components/kanban/ListFormDialog.jsx';
 import { TaskDetailDrawer } from '../components/kanban/TaskDetailDrawer.jsx';
-import { AiSummaryPlaceholderDialog } from '../components/kanban/AiSummaryPlaceholderDialog.jsx';
+import { AiSummaryDialog } from '../components/kanban/AiSummaryDialog.jsx';
 
 export function BoardDetailPage() {
   const { boardId } = useParams();
@@ -47,6 +48,8 @@ export function BoardDetailPage() {
   const [editBoardOpen, setEditBoardOpen] = useState(false);
   const [deleteBoardOpen, setDeleteBoardOpen] = useState(false);
   const [aiDialogOpen, setAiDialogOpen] = useState(false);
+  const [aiSummary, setAiSummary] = useState(null);
+  const [aiError, setAiError] = useState('');
 
   const [listDialog, setListDialog] = useState(null);
   const [deletingList, setDeletingList] = useState(null);
@@ -280,6 +283,32 @@ export function BoardDetailPage() {
     },
   });
 
+  const summaryMutation = useMutation({
+    mutationFn: () => generateBoardSummary(boardId),
+    onMutate: () => {
+      setAiError('');
+    },
+    onSuccess: (data) => {
+      setAiSummary(data);
+    },
+    onError: (err) => {
+      setAiError(err?.message || 'Unable to generate AI summary right now.');
+    },
+  });
+
+  const handleOpenAiSummary = () => {
+    setAiDialogOpen(true);
+    if (summaryMutation.isPending) return;
+    if (!aiSummary || aiSummary.boardVersion !== board?.version) {
+      summaryMutation.mutate();
+    }
+  };
+
+  const handleRegenerateSummary = () => {
+    if (summaryMutation.isPending) return;
+    summaryMutation.mutate();
+  };
+
   const isBoardBusy =
     updateBoardMutation.isPending ||
     deleteBoardMutation.isPending ||
@@ -448,7 +477,7 @@ export function BoardDetailPage() {
         </p>
 
         <div className="ml-auto flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => setAiDialogOpen(true)}>
+          <Button variant="outline" size="sm" onClick={handleOpenAiSummary}>
             <Sparkles className="size-4" />
             AI Summary
           </Button>
@@ -650,10 +679,14 @@ export function BoardDetailPage() {
         }
       />
 
-      <AiSummaryPlaceholderDialog
+      <AiSummaryDialog
         open={aiDialogOpen}
         boardTitle={board.title}
-        taskCount={totalTasks}
+        boardVersion={board.version}
+        summary={aiSummary}
+        isLoading={summaryMutation.isPending}
+        error={aiError}
+        onGenerate={handleRegenerateSummary}
         onClose={() => setAiDialogOpen(false)}
       />
 

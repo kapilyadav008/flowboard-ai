@@ -86,3 +86,9 @@ export function moveCard(boardId, cardId, payload) {
     }
   );
 }
+
+export function generateBoardSummary(boardId) {
+  return apiRequest(`/boards/${boardId}/summary`, {
+    method: 'POST',
+  });
+}
