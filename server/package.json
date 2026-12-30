@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --import ./tests/helpers/setTestEnv.js --test tests/*.test.js"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",

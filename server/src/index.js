@@ -7,8 +7,8 @@ async function startServer() {
   console.log('Connected to MongoDB');
 
   const app = createApp();
-  const server = app.listen(env.PORT, () => {
-    console.log(`FlowBoard AI server listening on port ${env.PORT} (${env.NODE_ENV})`);
+  const server = app.listen(env.PORT, '0.0.0.0', () => {
+    console.log(`FlowBoard AI server listening on http://0.0.0.0:${env.PORT} (${env.NODE_ENV})`);
   });
 
   const shutdown = async (signal) => {

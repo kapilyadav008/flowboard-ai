@@ -26,3 +26,8 @@ Thumbs.db
 
 # Test / Coverage
 coverage/
+
+# Local design export references
+screens/
+theme.css
+theme.json

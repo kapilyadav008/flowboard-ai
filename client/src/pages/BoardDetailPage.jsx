@@ -77,6 +77,15 @@ export function BoardDetailPage() {
   }, []);
 
   useEffect(() => {
+    setSelectedTask(null);
+    setAiSummary(null);
+    setAiError('');
+    setAiDialogOpen(false);
+    setActiveDragCard(null);
+    setOverListId(null);
+  }, [boardId]);
+
+  useEffect(() => {
     if (!boardMenuOpen) return;
     const handleOutside = (event) => {
       if (boardMenuRef.current && !boardMenuRef.current.contains(event.target)) {

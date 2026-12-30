@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: flowboard-ai
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix server ci --omit=dev && npm --prefix client ci --include=dev && npm --prefix client run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.18.0
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: AI_SUMMARY_TIMEOUT_MS
+        value: 15000
+      - key: RATE_LIMIT_WINDOW_MS
+        value: 900000
+      - key: RATE_LIMIT_MAX_REQUESTS
+        value: 100
+      - key: WORKSPACE_CREATE_RATE_LIMIT_MAX
+        value: 20
+      - key: AI_SUMMARY_RATE_LIMIT_MAX
+        value: 15
