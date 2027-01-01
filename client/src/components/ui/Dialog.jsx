@@ -2,7 +2,15 @@ import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { Button } from './Button.jsx';
 
-export function Dialog({ open, onClose, title, description, children, maxWidth = 'max-w-md' }) {
+export function Dialog({
+  open,
+  onClose,
+  title,
+  description,
+  footer = null,
+  children,
+  maxWidth = 'max-w-md',
+}) {
   const panelRef = useRef(null);
   const previousFocusRef = useRef(null);
 
@@ -10,6 +18,9 @@ export function Dialog({ open, onClose, title, description, children, maxWidth =
     if (!open) return;
 
     previousFocusRef.current = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
@@ -25,6 +36,7 @@ export function Dialog({ open, onClose, title, description, children, maxWidth =
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
       cancelAnimationFrame(frame);
       if (previousFocusRef.current instanceof HTMLElement) {
         previousFocusRef.current.focus();
@@ -36,7 +48,7 @@ export function Dialog({ open, onClose, title, description, children, maxWidth =
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden p-4 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -48,11 +60,11 @@ export function Dialog({ open, onClose, title, description, children, maxWidth =
       />
       <div
         ref={panelRef}
-        className={`relative z-10 w-full ${maxWidth} rounded-md border border-border bg-card text-card-foreground shadow-sm`}
+        className={`relative z-10 flex max-h-[90dvh] w-full ${maxWidth} flex-col overflow-hidden rounded-md border border-border bg-card text-card-foreground shadow-sm`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-4">
-          <div>
-            <h2 className="text-base font-semibold leading-tight">{title}</h2>
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-5 py-4">
+          <div className="min-w-0">
+            <h2 className="break-words text-base font-semibold leading-tight">{title}</h2>
             {description && (
               <p className="mt-1 text-sm text-muted-foreground">{description}</p>
             )}
@@ -61,7 +73,12 @@ export function Dialog({ open, onClose, title, description, children, maxWidth =
             <X className="size-4" />
           </Button>
         </div>
-        <div className="px-5 py-4">{children}</div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>
+
+        {footer && (
+          <div className="shrink-0 border-t border-border bg-card px-5 py-3.5">{footer}</div>
+        )}
       </div>
     </div>
   );

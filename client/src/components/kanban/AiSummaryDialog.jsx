@@ -51,6 +51,19 @@ export function AiSummaryDialog({
           : 'Gemini-powered board snapshot'
       }
       maxWidth="max-w-lg"
+      footer={
+        <div className="flex items-center justify-end gap-2">
+          {!isLoading && summary && !isStale && !error && (
+            <Button variant="outline" size="sm" onClick={onGenerate} disabled={isLoading}>
+              <RefreshCw className="size-3.5" />
+              Refresh
+            </Button>
+          )}
+          <Button size="sm" onClick={onClose}>
+            Close summary
+          </Button>
+        </div>
+      }
     >
       <div className="space-y-4">
         <p className="rounded-sm border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
@@ -186,18 +199,6 @@ export function AiSummaryDialog({
             </p>
           </div>
         )}
-
-        <div className="flex items-center justify-end gap-2 pt-2">
-          {!isLoading && summary && !isStale && !error && (
-            <Button variant="outline" size="sm" onClick={onGenerate} disabled={isLoading}>
-              <RefreshCw className="size-3.5" />
-              Refresh
-            </Button>
-          )}
-          <Button size="sm" onClick={onClose}>
-            Close summary
-          </Button>
-        </div>
       </div>
     </Dialog>
   );
